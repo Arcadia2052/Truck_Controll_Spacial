@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hauler Control</title>
+<meta name="claude:search" content="A Bluetooth remote control for a LEGO Powered Up or Technic hub truck, built for iPad. Styled like a heavy truck dashboard with steel panels, hazard stripes, a speed gauge and chunky levers for throttle, steering and winch, plus crawl, normal and boost modes, a brake button and a stop button.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#181a1c;--panel:#2b2f33;--panel2:#202326;--ink:#eeebe3;--mute:#98a0a6;--line:#434a50;--groove:#0c0d0e;--amber:#ffab1a;--red:#e0372a;--ok:#4cd68a;--rivet:#7d858b;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#c9cbc6;--panel:#e4e6e1;--panel2:#d3d6d0;--ink:#1b1f23;--mute:#555d64;--line:#a8aca4;--groove:#26292c;--ok:#1f8a52;color-scheme:light}}
+:root[data-theme="light"]{--bg:#c9cbc6;--panel:#e4e6e1;--panel2:#d3d6d0;--ink:#1b1f23;--mute:#555d64;--line:#a8aca4;--groove:#26292c;--ok:#1f8a52;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg) repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 11px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 11px);color:var(--ink);font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:500;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+.app{height:100%;display:flex;flex-direction:column;gap:10px;padding:0 max(14px,env(safe-area-inset-left,0px)) 12px}
+.haz{height:12px;margin:0 calc(-1*max(14px,env(safe-area-inset-left,0px)));background:repeating-linear-gradient(-45deg,var(--amber) 0 16px,#111 16px 32px);flex:none}
+header{display:flex;align-items:center;gap:12px;flex:none}
+h1{margin:0;flex:1}
+h1 span{display:inline-block;font-size:30px;font-weight:800;letter-spacing:.14em;padding:2px 18px;border-radius:6px;color:#1a1a1a;background:linear-gradient(#e9ebed,#aeb3b8 50%,#d4d7da);border:2px solid #5d6368;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.status{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--mute)}
+.led{width:14px;height:14px;border-radius:50%;background:#5a2a24;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.on{color:var(--ink)}.on .led{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+button{font:inherit;font-weight:700;font-size:22px;border:2px solid #0b0b0b;border-radius:10px;padding:10px 20px;cursor:pointer;color:var(--ink);background:linear-gradient(#4a5258,#33393d);box-shadow:0 4px 0 #0b0b0b}
+button:active,button.hold{transform:translateY(3px);box-shadow:0 1px 0 #0b0b0b}
+button.act{background:linear-gradient(#ffc247,var(--amber));color:#1a1a1a;box-shadow:0 4px 0 #0b0b0b,0 0 14px rgba(255,171,26,.45)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#conn{background:linear-gradient(#ffc247,var(--amber));color:#1a1a1a}
+#stop{background:radial-gradient(circle at 35% 30%,#ff6a5c,var(--red) 55%,#8c1a12);color:#fff;border-radius:99px;padding:10px 26px;letter-spacing:.1em;font-weight:800}
+#msg{margin:0;flex:none;font-size:19px;line-height:1.3;background:color-mix(in srgb,var(--red) 25%,var(--panel));border-left:6px solid var(--red);border-radius:8px;padding:9px 14px}
+#msg:empty{display:none}
+.deck{flex:1;min-height:0;display:grid;gap:14px;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,.9fr) 190px;grid-template-areas:"thr win" "view view" "str str"}
+@media (orientation:landscape) and (min-width:700px){.deck{grid-template-columns:1fr 1fr 2.1fr;grid-template-rows:minmax(0,1fr) 190px;grid-template-areas:"thr win view" "thr win str"}}
+.unit{position:relative;background:linear-gradient(var(--panel),var(--panel2));border:2px solid #0d0e0f;outline:1px solid var(--line);outline-offset:-5px;border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;min-height:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 22px rgba(0,0,0,.35)}
+.unit::before{content:"";position:absolute;inset:6px;pointer-events:none;background:radial-gradient(circle,var(--rivet) 0 2.5px,transparent 3.5px) 0 0/100% 100% no-repeat,radial-gradient(circle,var(--rivet) 0 2.5px,transparent 3.5px) 100% 0/9px 9px no-repeat,radial-gradient(circle,var(--rivet) 0 2.5px,transparent 3.5px) 0 100%/9px 9px no-repeat,radial-gradient(circle,var(--rivet) 0 2.5px,transparent 3.5px) 100% 100%/9px 9px no-repeat;background-size:9px 9px}
+.unit.thr{grid-area:thr}.unit.win{grid-area:win}.unit.str{grid-area:str}.unit.view{grid-area:view}
+.vp{position:relative;flex:1;min-height:0}.vp canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.cap{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.cap b{font-size:27px;flex:1;font-weight:800;letter-spacing:.06em}
+.cap span{font-size:30px;font-variant-numeric:tabular-nums;color:var(--amber);min-width:3ch;text-align:right;text-shadow:0 0 10px rgba(255,171,26,.4)}
+.gauge{width:100%;max-height:78px;flex:none;margin-bottom:2px}
+#wheel{width:36px;height:36px;color:var(--mute);transition:transform .08s linear}
+.lever{position:relative;flex:1;min-height:0;cursor:grab}
+.rail{position:absolute}
+.y .rail{left:0;right:0;top:38px;bottom:38px}
+.x .rail{top:0;bottom:0;left:50px;right:50px}
+.groove{position:absolute;background:var(--groove);border-radius:8px;overflow:hidden;box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.08)}
+.y .groove{left:calc(50% - 9px);width:18px;top:-10px;bottom:-10px}
+.x .groove{top:calc(50% - 9px);height:18px;left:-10px;right:-10px}
+.fill{position:absolute;background:linear-gradient(var(--amber),#ff7a00);box-shadow:0 0 12px var(--amber)}
+.y .fill{left:0;right:0}.x .fill{top:0;bottom:0}
+.tick{position:absolute;background:var(--line)}
+.tick.mid{background:var(--mute)}
+.y .tick{left:calc(50% - 32px);width:64px;height:2px;margin-top:-1px}
+.y .tick.mid{left:calc(50% - 46px);width:92px}
+.x .tick{top:calc(50% - 32px);height:64px;width:2px;margin-left:-1px}
+.x .tick.mid{top:calc(50% - 46px);height:92px}
+.end{position:absolute;font-size:19px;font-weight:800;letter-spacing:.08em;color:var(--mute)}
+.y .end.a{top:0;left:4px}.y .end.b{bottom:0;left:4px}
+.x .end.a{left:2px;top:4px}.x .end.b{right:2px;top:4px}
+.knob{position:absolute;background:linear-gradient(#5b636a,#2a2f33 50%,#15181a);border:2px solid #000;border-radius:12px;transform:translate(-50%,-50%);box-shadow:0 7px 0 #000,0 12px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25);transition:box-shadow .08s,margin .08s}
+.knob::after{content:"";position:absolute;border-radius:3px;background:repeating-linear-gradient(var(--ang,180deg),rgba(255,255,255,.22) 0 3px,transparent 3px 10px)}
+.knob::before{content:"";position:absolute;background:var(--amber);border-radius:3px;box-shadow:0 0 8px rgba(255,171,26,.6)}
+.y .knob{left:50%;width:min(82%,180px);height:78px}
+.y .knob::after{left:12%;right:12%;top:12px;bottom:12px}
+.y .knob::before{left:0;right:0;top:calc(50% - 4px);height:8px;z-index:1}
+.y .knob::after{--ang:180deg}
+.x .knob{top:50%;height:min(82%,136px);width:78px}
+.x .knob::after{top:12%;bottom:12%;left:12px;right:12px;--ang:90deg}
+.x .knob::before{top:0;bottom:0;left:calc(50% - 4px);width:8px;z-index:1}
+.drag .knob{box-shadow:0 2px 0 #000,0 4px 10px rgba(0,0,0,.5);margin-top:5px}
+.x.drag .knob{margin-top:0;top:calc(50% + 5px)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;flex:none}
+.grp{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;letter-spacing:.06em;color:var(--mute)}
+.grp button{min-width:96px}
+#boost.act{background:linear-gradient(#ff7a5c,var(--red));color:#fff;box-shadow:0 4px 0 #0b0b0b,0 0 18px rgba(224,55,42,.7)}
+.grp.trim button{min-width:62px;padding:10px 12px}.grp.trim b{color:var(--amber);min-width:4.5ch;text-align:center;font-size:25px}
+#brake{margin-left:auto;background:linear-gradient(#ffc247,var(--amber));color:#1a1a1a;min-width:140px}
+details{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-size:20px}
+summary{cursor:pointer;font-weight:700}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 22px;padding:10px 0 4px;color:var(--mute)}
+.set label{display:flex;align-items:center;gap:8px}
+.set input[type=range]{flex:1;min-width:0}
+.set input[type=checkbox]{width:22px;height:22px}
+.set select{font:inherit;font-size:20px;padding:4px 8px;border-radius:8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="haz"></div>
+<header>
+<h1><span>HAULER</span></h1>
+<div class="status" id="status"><span class="led"></span><span id="stateTxt">Not connected</span></div>
+<button id="conn">Connect hub</button>
+<button id="stop">STOP</button>
+</header>
+<p id="msg" role="status"></p>
+<div class="deck">
+<section class="unit thr"><div class="cap"><b>THROTTLE</b><span id="rThr">0%</span></div>
+<svg class="gauge" viewBox="0 0 140 76" aria-hidden="true"><path d="M12 68A58 58 0 0 1 128 68" fill="none" stroke="var(--groove)" stroke-width="12" stroke-linecap="round"/><path d="M12 68A58 58 0 0 1 128 68" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="2 9.2"/><g id="needle" style="transform-origin:70px 68px;transition:transform .1s"><path d="M70 68L70 20" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g><circle cx="70" cy="68" r="7" fill="var(--mute)"/><text x="12" y="76" font-size="12" fill="var(--mute)" font-weight="700">R</text><text x="120" y="76" font-size="12" fill="var(--mute)" font-weight="700">F</text></svg>
+<div class="lever y" id="lThr" aria-label="Throttle"><div class="rail"><div class="groove"><div class="fill"></div></div><div class="knob"></div></div><div class="end a">FWD</div><div class="end b">REV</div></div></section>
+<section class="unit win"><div class="cap"><b>WINCH</b><span id="rWin">Hold</span></div>
+<div class="lever y" id="lWin" aria-label="Winch"><div class="rail"><div class="groove"><div class="fill"></div></div><div class="knob"></div></div><div class="end a">IN</div><div class="end b">OUT</div></div></section>
+<section class="unit str"><div class="cap"><svg id="wheel" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="20" cy="20" r="16"/><path d="M4 20h12M24 20h12M20 24v12"/></svg><b>STEERING</b><span id="rStr">0°</span></div>
+<div class="lever x" id="lStr" aria-label="Steering"><div class="rail"><div class="groove"><div class="fill"></div></div><div class="knob"></div></div><div class="end a">LEFT</div><div class="end b">RIGHT</div></div></section>
+<section class="unit view"><div class="cap"><b>TRUCK VIEW</b><span id="vInfo" style="font-size:22px">SIM</span><button id="level" style="font-size:18px;padding:5px 12px">LEVEL</button></div><div class="vp" id="vp"><canvas id="cv"></canvas></div></section>
+</div>
+<div class="ctl">
+<div class="grp">DRIVE <button data-mode="0.35">CRAWL</button><button data-mode="0.7" class="act">NORMAL</button><button data-mode="1" id="boost">BOOST</button></div>
+<div class="grp">WINCH <button data-wm="0.5">LOW</button><button data-wm="1" class="act">HIGH</button></div>
+<div class="grp trim">STRAIGHTEN WHEELS <button id="tm5">◀ 5°</button><button id="tm1">◀ 1°</button><b id="trimNow">0°</b><button id="tp1">1° ▶</button><button id="tp5">5° ▶</button></div>
+<button id="brake">BRAKE</button>
+</div>
+<details>
+<summary>Settings</summary>
+<div class="set">
+<label><input type="checkbox" id="invA"> Reverse motor A</label>
+<label><input type="checkbox" id="invB"> Reverse motor B</label>
+<label><input type="checkbox" id="invC"> Reverse steering</label>
+<label><input type="checkbox" id="invD"> Reverse winch</label>
+<label>Roll axis <select id="rollAx"><option value="0">Axis 1</option><option value="1">Axis 2</option><option value="2">Axis 3</option></select></label>
+<label>Pitch axis <select id="pitchAx"><option value="0">Axis 1</option><option value="1">Axis 2</option><option value="2">Axis 3</option></select></label>
+<label>Winch limit <input type="range" id="wturns" min="1" max="10" step=".5"><b id="wturnsV"></b></label>
+<button id="wzero" style="font-size:18px;padding:8px 14px">Set winch as fully in</button>
+<label style="grid-column:1/-1">Tilt readout: <b id="tiltRaw">not connected</b></label>
+<label><input type="checkbox" id="invPitch"> Reverse pitch</label>
+<label><input type="checkbox" id="invRoll"> Reverse roll</label>
+<label>Steer range <input type="range" id="range" min="10" max="540" step="5"><b id="rangeV"></b></label>
+<label>Steer trim <input type="range" id="trim" min="-360" max="360" step="1"><b id="trimV"></b></label>
+</div>
+</details>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const SVC="00001623-1212-efde-1623-785feabcd123",CHR="00001624-1212-efde-1623-785feabcd123";
+const $=id=>document.getElementById(id);
+const cfg={invA:true,invB:true,invC:false,invD:true,range:180,trim:0,rollAx:2,pitchAx:1,invPitch:false,invRoll:false,winchTurns:3};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem("truckcfg3")||"{}"))}catch(e){}
+function saveCfg(){try{localStorage.setItem("truckcfg3",JSON.stringify(cfg))}catch(e){}}
+["invA","invB","invC","invD","invPitch","invRoll"].forEach(k=>{$(k).checked=cfg[k];$(k).onchange=()=>{cfg[k]=$(k).checked;saveCfg()}});
+["range","trim"].forEach(k=>{$(k).value=cfg[k];$(k+"V").textContent=cfg[k]+"°";$(k).oninput=()=>{cfg[k]=+$(k).value;$(k+"V").textContent=cfg[k]+"°";$("trimNow").textContent=cfg.trim+"°";saveCfg();setStr(S.str)}});
+$("trimNow").textContent=cfg.trim+"°";
+function nudge(d){cfg.trim=Math.max(-360,Math.min(360,cfg.trim+d));$("trim").value=cfg.trim;$("trimV").textContent=cfg.trim+"°";$("trimNow").textContent=cfg.trim+"°";saveCfg()}
+[["tm5",-5],["tm1",-1],["tp1",1],["tp5",5]].forEach(([id,d])=>$(id).onclick=()=>nudge(d));
+
+const S={thr:0,str:0,win:0};let cap=.7,wcap=1,braking=false;
+function lever(id,key,axis,spring,out){
+  const el=$(id),rail=el.querySelector(".rail"),knob=rail.querySelector(".knob"),fill=rail.querySelector(".fill");
+  for(let i=0;i<=8;i++){const t=document.createElement("div");t.className="tick"+(i===4?" mid":"");t.style[axis==="y"?"top":"left"]=(i*12.5)+"%";rail.insertBefore(t,knob)}
+  function draw(v){
+    const p=(axis==="y"?(1-v)/2:(v+1)/2)*100;
+    knob.style[axis==="y"?"top":"left"]=p+"%";
+    const lo=Math.min(50,p),len=Math.abs(p-50);
+    if(axis==="y"){fill.style.top=lo+"%";fill.style.height=len+"%"}else{fill.style.left=lo+"%";fill.style.width=len+"%"}
+  }
+  function set(v){S[key]=v;draw(v);out(v)}
+  function fromPtr(e){
+    const r=rail.getBoundingClientRect();
+    let v=axis==="y"?1-2*(e.clientY-r.top)/r.height:2*(e.clientX-r.left)/r.width-1;
+    v=Math.max(-1,Math.min(1,v));if(Math.abs(v)<.06)v=0;set(Math.round(v*100)/100)
+  }
+  el.addEventListener("pointerdown",e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add("drag");fromPtr(e)});
+  el.addEventListener("pointermove",e=>{if(el.classList.contains("drag"))fromPtr(e)});
+  const up=()=>{el.classList.remove("drag");if(spring)set(0)};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  draw(0);return set;
+}
+function showThr(){const e=S.thr*cap;$("rThr").textContent=Math.round(e*100)+"%";$("needle").style.transform="rotate("+(e*90)+"deg)"}
+const setThr=lever("lThr","thr","y",true,showThr);
+const setWin=lever("lWin","win","y",true,v=>$("rWin").textContent=v===0?"Hold":(v>0?"In ":"Out ")+Math.abs(Math.round(v*wcap*100))+"%");
+const setStr=lever("lStr","str","x",true,v=>{$("rStr").textContent=Math.round(v*cfg.range*(cfg.invC?-1:1))+"°";$("wheel").style.transform="rotate("+(v*110)+"deg)"});
+
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{cap=+b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("act",x===b));showThr()});
+document.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{wcap=+b.dataset.wm;document.querySelectorAll("[data-wm]").forEach(x=>x.classList.toggle("act",x===b));setWin(S.win)});
+const br=$("brake"),brOff=()=>{braking=false;br.classList.remove("hold")};
+br.addEventListener("pointerdown",e=>{br.setPointerCapture(e.pointerId);braking=true;br.classList.add("hold")});
+br.addEventListener("pointerup",brOff);br.addEventListener("pointercancel",brOff);
+
+/* Hub sensors: motor angles on A, C, D and the Technic hub tilt sensor (port 99) */
+const T={live:false,got:false,wheel:0,steer:0,rope:0,d0:undefined,draw:0,t:[0,0,0],z:[0,0,0]};
+const winchOut=()=>(T.live&&T.got)?T.rope*(cfg.invD?1:-1)/360:0;
+const i32=(d,o)=>d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24,i16=(d,o)=>(d[o]|d[o+1]<<8)<<16>>16;
+function onData(e){
+  const v=e.target.value,d=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+  if(d[2]!==0x45||d.length<8)return;
+  const p=d[3];T.got=true;
+  if(p===0)T.wheel=i32(d,4);
+  else if(p===2)T.steer=i32(d,4);
+  else if(p===3){const x=i32(d,4);if(T.d0===undefined)T.d0=x;T.draw=x;T.rope=x-T.d0}
+  else if(p===99&&d.length>=10){T.t=[i16(d,4),i16(d,6),i16(d,8)]}
+}
+const fmt=(port,mode,delta)=>[10,0,0x41,port,mode,delta,0,0,0,1];
+async function subscribe(){
+  T.d0=undefined;
+  while(busy)await new Promise(r=>setTimeout(r,20));
+  busy=true;
+  try{for(const b of [fmt(0,2,2),fmt(2,2,1),fmt(3,2,2),fmt(99,0,1)]){const d=new Uint8Array(b);if(chr.writeValueWithoutResponse)await chr.writeValueWithoutResponse(d);else await chr.writeValue(d)}}catch(e){}
+  busy=false;
+}
+$("level").onclick=()=>{T.z=T.t.slice()};
+$("wturns").value=cfg.winchTurns;$("wturnsV").textContent=cfg.winchTurns+" turns";$("wturns").oninput=()=>{cfg.winchTurns=+$("wturns").value;$("wturnsV").textContent=cfg.winchTurns+" turns";saveCfg()};$("wzero").onclick=()=>{T.d0=T.draw;T.rope=0};
+["rollAx","pitchAx"].forEach(k=>{$(k).value=cfg[k];$(k).onchange=()=>{cfg[k]=+$(k).value;saveCfg()}});
+function tiltNow(){const r=T.t[cfg.rollAx]-T.z[cfg.rollAx],p=T.t[cfg.pitchAx]-T.z[cfg.pitchAx];return[Math.max(-70,Math.min(70,cfg.invRoll?-r:r)),Math.max(-70,Math.min(70,cfg.invPitch?-p:p))]}
+
+/* 3D truck view */
+const V={az:.75,steer:0,spin:0,rope:0,pitch:0,roll:0,info:0};
+(function(){
+  if(!window.THREE){$("vInfo").textContent="3D blocked";return}
+  let sc,cam,rd;
+  try{rd=new THREE.WebGLRenderer({canvas:$("cv"),antialias:true,alpha:true})}catch(e){$("vInfo").textContent="3D unavailable";return}
+  rd.setPixelRatio(Math.min(devicePixelRatio,2));
+  sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(38,1,.1,100);
+  sc.add(new THREE.AmbientLight(0xffffff,.7));
+  const L=new THREE.DirectionalLight(0xffffff,.9);L.position.set(4,8,5);sc.add(L);
+  sc.add(new THREE.GridHelper(16,16,0x777777,0x444444));
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+  const truck=new THREE.Group();sc.add(truck);
+  const OR=0xf5a300,BK=0x1b1b1d;
+  const box=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);truck.add(m);return m};
+  const cyl=(r,l,c,x,y,z,ax)=>{const g=new THREE.CylinderGeometry(r,r,l,14);if(ax==="z")g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,M(c));m.position.set(x,y,z);truck.add(m);return m};
+  /* chassis, axles, bumper */
+  box(3.3,.22,1.0,BK,0,.78,0);box(.14,.14,2,BK,1.05,.62,0);box(.14,.14,2,BK,-1.1,.62,0);box(.22,.32,1.4,BK,1.85,.85,0);
+  /* orange body and sloping hood with the number 7 */
+  box(1.7,.6,1.34,OR,.35,1.2,0);box(.75,.5,1.34,OR,1.45,1.05,0);
+  const hood=box(1.2,.1,1.34,OR,1.2,1.52,0);hood.rotation.z=-.16;
+  const cx=document.createElement("canvas");cx.width=cx.height=128;const g2=cx.getContext("2d");
+  g2.fillStyle="#fff";g2.beginPath();g2.arc(64,64,60,0,7);g2.fill();g2.fillStyle="#111";g2.font="bold 90px sans-serif";g2.textAlign="center";g2.textBaseline="middle";g2.fillText("7",64,70);
+  const dm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cx),transparent:true});
+  const d1=new THREE.Mesh(new THREE.PlaneGeometry(.55,.55),dm);d1.position.set(0,.06,0);d1.rotation.x=-Math.PI/2;hood.add(d1);
+  const d2=new THREE.Mesh(new THREE.PlaneGeometry(.45,.45),dm);d2.position.set(.8,1.2,-.68);d2.rotation.y=Math.PI;truck.add(d2);
+  /* roll cage, roof rack, lights, antenna */
+  [-.65,.35].forEach(x=>[-.58,.58].forEach(z=>cyl(.04,.84,BK,x,1.92,z)));
+  box(.35,.07,1.2,BK,-.45,2.37,0);box(.35,.07,1.2,BK,.1,2.37,0);box(.12,.12,.9,0xdfe9f2,.45,2.35,0);
+  cyl(.025,1.2,BK,-.62,2.95,.55).rotation.z=.25;
+  /* green raft on the right side */
+  box(1.3,.5,.2,0x7d8f3b,.2,1.4,.74);box(1,.3,.12,0x95a84a,.2,1.47,.84);
+  /* open rear bed, grey motors, rear tube */
+  box(1.4,.1,1.34,BK,-1.2,1.0,0);
+  [-.62,.62].forEach(z=>{box(1.4,.07,.07,BK,-1.2,1.5,z);box(1.4,.18,.05,BK,-1.2,1.15,z*1.06)});
+  box(.07,.07,1.3,BK,-1.9,1.5,0);
+  [-1.9,-.55].forEach(x=>[-.62,.62].forEach(z=>cyl(.035,.5,BK,x,1.25,z)));
+  box(.5,.5,.55,0xc9ccd0,-1.4,1.3,-.3);box(.62,.55,.6,0xa7abb0,-.9,1.33,.25);
+  cyl(.13,.8,0x14161c,-2,1.75,0).rotation.z=.12;
+  /* blue winch bracket, drum, rope and hook */
+  box(.35,.35,1.0,0x1e5bd9,-2,.82,0);cyl(.14,.8,0x9aa0a6,-2.1,.82,0,"z");
+  const rg=new THREE.BoxGeometry(1,.05,.05);rg.translate(-.5,0,0);
+  const rope=new THREE.Mesh(rg,M(0xffab1a));rope.position.set(-2.2,.82,0);rope.scale.x=.01;truck.add(rope);
+  const hook=box(.1,.2,.1,0x222222,-2.25,.82,0);
+  /* big tread tyres */
+  const tg=new THREE.CylinderGeometry(.58,.58,.6,24).rotateX(Math.PI/2),rm=new THREE.CylinderGeometry(.34,.34,.64,12).rotateX(Math.PI/2),lg=new THREE.BoxGeometry(.12,.2,.62),bg=new THREE.BoxGeometry(.66,.07,.66);
+  const spins=[],piv=[];
+  [[1.05,1],[1.05,-1],[-1.1,1],[-1.1,-1]].forEach(([x,s])=>{
+    const g=new THREE.Group(),sp=new THREE.Group();g.position.set(x,.62,s*1.0);
+    sp.add(new THREE.Mesh(tg,M(0x141414,{roughness:.9})),new THREE.Mesh(rm,M(0x2a2c2f)));
+    for(let i=0;i<18;i++){const a=i/18*Math.PI*2,l=new THREE.Mesh(lg,M(0x141414,{roughness:.9}));l.position.set(Math.cos(a)*.62,Math.sin(a)*.62,0);l.rotation.z=a;sp.add(l)}
+    for(let k=0;k<3;k++){const b=new THREE.Mesh(bg,M(0x5a5f66));b.rotation.z=k*Math.PI/3;sp.add(b)}
+    g.add(sp);truck.add(g);spins.push(sp);if(x>0)piv.push(g);
+  });
+  const vp=$("vp"),cv=$("cv");
+  function size(){const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  new ResizeObserver(size).observe(vp);
+  let drag=false,lx=0;
+  cv.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener("pointermove",e=>{if(drag){V.az-=(e.clientX-lx)*.01;lx=e.clientX}});
+  cv.addEventListener("pointerup",()=>drag=false);cv.addEventListener("pointercancel",()=>drag=false);
+  const D=Math.PI/180,cl=(x,a,b)=>Math.max(a,Math.min(b,x));let last=performance.now();
+  function frame(t){
+    const dt=Math.min(.05,(t-last)/1000);last=t;
+    const live=T.live&&T.got;let spin,steer,rl,pt;
+    if(live){
+      spin=(T.wheel*(cfg.invA?-1:1))*D;
+      steer=cl((T.steer-cfg.trim)*(cfg.invC?-1:1)/cfg.range,-1,1)*35;
+      V.rope=cl((T.rope*(cfg.invD?1:-1))/360*.5,0,3);
+      [rl,pt]=tiltNow();
+    }else{
+      V.spin+=S.thr*cap*dt*6;spin=V.spin;steer=S.str*35;
+      V.rope=cl(V.rope-S.win*dt*.8,0,3);rl=0;pt=0;
+    }
+    V.steer+=(steer-V.steer)*Math.min(1,dt*10);V.roll+=(rl-V.roll)*Math.min(1,dt*8);V.pitch+=(pt-V.pitch)*Math.min(1,dt*8);
+    spins.forEach(s=>s.rotation.z=-spin);piv.forEach(g=>g.rotation.y=-V.steer*D);
+    rope.scale.x=Math.max(.01,V.rope);hook.position.x=-2.25-V.rope;
+    truck.rotation.x=V.roll*D;truck.rotation.z=V.pitch*D;
+    cam.position.set(Math.cos(V.az)*9,4.2,Math.sin(V.az)*9);cam.lookAt(-.1,1,0);
+    rd.render(sc,cam);
+    if(t-V.info>200){V.info=t;if(S.win<0&&live&&winchOut()>=cfg.winchTurns)$("rWin").textContent="LIMIT";$("tiltRaw").textContent=T.t.map((v,i)=>"Axis "+(i+1)+": "+(v-T.z[i])).join("   ");$("vInfo").textContent=(live?"LIVE  ":"SIM  ")+"P "+Math.round(V.pitch)+"°  R "+Math.round(V.roll)+"°"}
+    requestAnimationFrame(frame);
+  }
+  size();requestAnimationFrame(frame);
+})();
+
+/* LEGO Wireless Protocol 3.0: ports A=0 B=1 C=2 D=3 */
+const motor=(port,p)=>[8,0,0x81,port,0x11,0x51,0,p&255];
+const goto=(port,deg,speed)=>[14,0,0x81,port,0x11,0x0D,deg&255,(deg>>8)&255,(deg>>16)&255,(deg>>24)&255,speed,100,126,0];
+function desired(){
+  const t=Math.round(S.thr*cap*100);let w=Math.round(S.win*wcap*100*(cfg.invD?-1:1));if(S.win<0&&winchOut()>=cfg.winchTurns)w=0;
+  const deg=Math.round(S.str*cfg.range*(cfg.invC?-1:1)+cfg.trim);
+  const a=braking?127:(cfg.invA?-t:t),b=braking?127:(cfg.invB?-t:t);
+  return{A:motor(0,a),B:motor(1,b),C:goto(2,deg,100),D:motor(3,w===0?127:w)};
+}
+let chr=null,dev=null,busy=false,sent={};
+async function pump(){
+  if(!chr||busy)return;busy=true;
+  try{
+    for(const [k,b] of Object.entries(desired())){
+      const key=b.join();
+      if(sent[k]!==key){const d=new Uint8Array(b);
+        if(chr.writeValueWithoutResponse)await chr.writeValueWithoutResponse(d);else await chr.writeValue(d);
+        sent[k]=key}
+    }
+  }catch(e){msg("Lost the connection to the hub ("+(e.name||"error")+"). Press Connect hub to reconnect.")}
+  busy=false;
+}
+setInterval(pump,50);
+function msg(t){$("msg").textContent=t||""}
+function stopAll(){setThr(0);setWin(0);setStr(0);brOff()}
+function setState(on,txt){$("status").classList.toggle("on",on);$("stateTxt").textContent=txt;$("conn").textContent=on?"Disconnect":"Connect hub"}
+$("stop").onclick=stopAll;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAll()});
+function onDisc(){T.live=false;chr=null;sent={};setState(false,"Not connected");stopAll()}
+if(!navigator.bluetooth)msg("This browser can’t use Bluetooth. Safari on iPad has no Bluetooth support. Install the free Bluefy browser from the App Store and open this page there.");
+$("conn").onclick=async()=>{
+  if(chr){stopAll();await new Promise(r=>setTimeout(r,250));try{await pump();dev.gatt.disconnect()}catch(e){}onDisc();return}
+  msg("");
+  if(!navigator.bluetooth){msg("This browser can’t use Bluetooth. Open this page in the Bluefy browser (free on the App Store).");return}
+  try{
+    setState(false,"Connecting…");
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+    dev.addEventListener("gattserverdisconnected",onDisc);
+    const server=await dev.gatt.connect();
+    const svc=await server.getPrimaryService(SVC);
+    chr=await svc.getCharacteristic(CHR);await chr.startNotifications();chr.addEventListener("characteristicvaluechanged",onData);
+    sent={};stopAll();setState(true,dev.name||"Hub connected");T.live=true;T.got=false;subscribe();
+  }catch(e){
+    setState(false,"Not connected");
+    msg(e.name==="NotFoundError"?"No hub chosen. Turn the hub on (press its button until the light blinks) and try again.":
+        e.name==="SecurityError"?"Bluetooth is blocked while this page is embedded in another page. Open it in its own browser tab.":
+        "Couldn’t connect ("+(e.name||"error")+": "+(e.message||"")+"). Make sure the hub is on and not connected to another app.");
+  }
+};
+</script>
+</body>
+</html>
